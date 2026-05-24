@@ -20,6 +20,7 @@ def init_db():
             package_name TEXT NOT NULL,
             title TEXT NOT NULL,
             content TEXT NOT NULL,
+            created_at TEXT NOT NULL,
             received_at TEXT NOT NULL
         )
     """)
@@ -45,7 +46,8 @@ def validate_notification(item):
     return True, {
         "package_name": item["packageName"],
         "title": item["title"],
-        "content": item["text"]
+        "content": item["text"],
+        "created_at": item["createdAt"]
     }
 
 def save_notification(notification):
@@ -66,12 +68,13 @@ def save_notification(notification):
 
         cursor.execute("""
             INSERT INTO notifications
-            (package_name, title, content, received_at)
-            VALUES (?, ?, ?, ?)
+            (package_name, title, content, created_at, received_at)
+            VALUES (?, ?, ?, ?, ?)
         """, (
             notification["package_name"],
             notification["title"],
             notification["content"],
+            notification["created_at"],
             received_at
         ))
 
@@ -91,6 +94,7 @@ def receive_notifications():
     - package_name (string)
     - title (string)
     - content (string)
+    - created_at (string)
 
     Returns:
         JSON com estatísticas de recebimento e salvamento
@@ -159,7 +163,7 @@ def list_notifications():
         cursor = conn.cursor()
 
         cursor.execute("""
-            SELECT id, package_name, title, content, received_at
+            SELECT id, package_name, title, content, created_at, received_at
             FROM notifications
             ORDER BY received_at DESC
             LIMIT 100

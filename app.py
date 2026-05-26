@@ -43,11 +43,27 @@ def validate_notification(item):
     if not isinstance(item, dict):
         return False, None
 
+    # Converter timestamp em milissegundos para formato de data
+    try:
+        created_at = item["created_at"]
+
+        # Se for um número (timestamp em ms), converter para datetime
+        if isinstance(created_at, (int, float)):
+            # Dividir por 1000 para converter de milissegundos para segundos
+            timestamp_seconds = created_at / 1000
+            formatted_date = datetime.fromtimestamp(timestamp_seconds).strftime('%Y-%m-%d %H:%M:%S')
+        else:
+            # Se já for uma string, manter como está
+            formatted_date = created_at
+    except Exception as e:
+        print(f"Erro ao converter timestamp: {str(e)}")
+        formatted_date = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
     return True, {
-        "package_name": item["packageName"],
+        "package_name": item["package_name"],
         "title": item["title"],
-        "content": item["text"],
-        "created_at": item["createdAt"]
+        "content": item["content"],
+        "created_at": formatted_date
     }
 
 def save_notification(notification):
@@ -147,39 +163,6 @@ def receive_notifications():
             "received": 0,
             "saved": 0,
             "ignored": 0
-        }), 500
-
-@app.route("/notifications", methods=["GET"])
-def list_notifications():
-    """
-    Endpoint para listar todas as notificações salvas.
-
-    Returns:
-        JSON com array de notificações
-    """
-    try:
-        conn = sqlite3.connect(DB_PATH)
-        conn.row_factory = sqlite3.Row
-        cursor = conn.cursor()
-
-        cursor.execute("""
-            SELECT id, package_name, title, content, created_at, received_at
-            FROM notifications
-            ORDER BY received_at DESC
-            LIMIT 100
-        """)
-
-        notifications = [dict(row) for row in cursor.fetchall()]
-        conn.close()
-
-        return jsonify({
-            "count": len(notifications),
-            "notifications": notifications
-        }), 200
-
-    except Exception as e:
-        return jsonify({
-            "error": f"Erro ao listar notificações: {str(e)}"
         }), 500
 
 @app.route("/health", methods=["GET"])
